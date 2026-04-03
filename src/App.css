@@ -418,6 +418,13 @@ input {
   background: radial-gradient(circle, rgba(250,204,21,0.24), rgba(250,204,21,0.04));
 }
 
+.small-icon-wrap {
+  width: 72px;
+  height: 72px;
+  color: white;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), rgba(255,255,255,0.04));
+}
+
 .winner-modal h2 {
   margin: 0;
   font-size: 2rem;
@@ -429,8 +436,50 @@ input {
   margin: 12px 0 20px;
 }
 
+.score-input-label {
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  margin-bottom: 10px;
+  color: rgba(255,255,255,0.9);
+}
+
+.score-input-label input {
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.06);
+  color: white;
+  padding: 14px 16px;
+  font-size: 1.2rem;
+}
+
+.score-error {
+  color: #fca5a5;
+  margin-bottom: 12px;
+}
+
+.modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.modal-cancel-button {
+  justify-content: center;
+}
+
 .winner-confirm-button {
   width: 100%;
+}
+
+.modal-actions .winner-confirm-button {
+  width: auto;
+}
+
+.score-input-label input:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
 }
 
 @media (max-width: 760px) {

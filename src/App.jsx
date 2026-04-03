@@ -28,6 +28,7 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [newTarget, setNewTarget] = useState(String(DEFAULT_TARGET));
   const [winnerName, setWinnerName] = useState('');
+  const [scoreModal, setScoreModal] = useState({ open: false, playerId: '', playerName: '', value: '0', error: '' });
 
   const totals = useMemo(() => getTotals(players), [players]);
   const leadingIndexes = useMemo(() => getLeadingIndexes(totals), [totals]);
@@ -46,14 +47,25 @@ export default function App() {
     setWinnerName('');
   };
 
-  const addPoints = (playerId) => {
+  const openScoreModal = (playerId) => {
     const player = players.find((item) => item.id === playerId);
-    const value = window.prompt(`¿Cuántos puntos quieres agregar a ${player?.name ?? 'este jugador'}?`, '0');
-    if (value === null) return;
+    setScoreModal({
+      open: true,
+      playerId,
+      playerName: player?.name ?? 'Jugador',
+      value: '0',
+      error: '',
+    });
+  };
 
-    const parsed = parseStrictNonNegativeInteger(value);
+  const closeScoreModal = () => {
+    setScoreModal({ open: false, playerId: '', playerName: '', value: '0', error: '' });
+  };
+
+  const submitScore = () => {
+    const parsed = parseStrictNonNegativeInteger(scoreModal.value);
     if (parsed === null) {
-      window.alert('Pon un número entero válido, sin inventos raros.');
+      setScoreModal((current) => ({ ...current, error: 'Pon un número entero válido.' }));
       return;
     }
 
@@ -61,7 +73,7 @@ export default function App() {
 
     setPlayers((current) =>
       current.map((item) => {
-        if (item.id !== playerId) return item;
+        if (item.id !== scoreModal.playerId) return item;
 
         const result = addRoundWithCap(item.rounds, parsed, targetScore);
         if (result.reachedTarget) {
@@ -74,6 +86,8 @@ export default function App() {
         };
       }),
     );
+
+    closeScoreModal();
 
     if (reachedWinner) {
       setWinnerName(reachedWinner);
@@ -151,6 +165,7 @@ export default function App() {
                   value={newTarget}
                   onChange={(e) => setNewTarget(e.target.value)}
                   inputMode="numeric"
+                  pattern="[0-9]*"
                 />
               </label>
               <button className="apply-button" onClick={applyTarget}>
@@ -180,7 +195,7 @@ export default function App() {
                   </div>
                   <button
                     className="add-round-button"
-                    onClick={() => addPoints(player.id)}
+                    onClick={() => openScoreModal(player.id)}
                     aria-label={`Agregar puntos a ${player.name}`}
                     title={`Agregar puntos a ${player.name}`}
                   >
@@ -255,6 +270,40 @@ export default function App() {
           </button>
         </footer>
       </div>
+
+      {scoreModal.open && (
+        <div className="winner-modal-backdrop" role="presentation">
+          <div className="winner-modal" role="dialog" aria-modal="true" aria-labelledby="score-modal-title">
+            <div className="winner-icon-wrap small-icon-wrap">
+              <Plus size={34} />
+            </div>
+            <h2 id="score-modal-title">Agregar puntos a {scoreModal.playerName}</h2>
+            <p>Escribe el puntaje. En móvil debe salir teclado numérico.</p>
+            <label className="score-input-label" htmlFor="score-input-field">
+              Puntos
+              <input
+                id="score-input-field"
+                type="number"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                min="0"
+                autoFocus
+                value={scoreModal.value}
+                onChange={(e) => setScoreModal((current) => ({ ...current, value: e.target.value, error: '' }))}
+              />
+            </label>
+            {scoreModal.error && <div className="score-error">{scoreModal.error}</div>}
+            <div className="modal-actions">
+              <button className="premium-button modal-cancel-button" onClick={closeScoreModal}>
+                Cancelar
+              </button>
+              <button className="apply-button winner-confirm-button" onClick={submitScore}>
+                Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {winnerName && (
         <div className="winner-modal-backdrop" role="presentation">
