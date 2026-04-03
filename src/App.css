@@ -385,6 +385,54 @@ input {
   outline-offset: 3px;
 }
 
+.winner-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 50;
+}
+
+.winner-modal {
+  width: min(100%, 380px);
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgba(24,24,27,0.98), rgba(10,10,10,0.98));
+  border: 1px solid rgba(255,255,255,0.12);
+  box-shadow: 0 24px 80px rgba(0,0,0,0.45);
+  text-align: center;
+  padding: 28px 24px;
+}
+
+.winner-icon-wrap {
+  width: 88px;
+  height: 88px;
+  border-radius: 999px;
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+  color: #facc15;
+  background: radial-gradient(circle, rgba(250,204,21,0.24), rgba(250,204,21,0.04));
+}
+
+.winner-modal h2 {
+  margin: 0;
+  font-size: 2rem;
+}
+
+.winner-modal p {
+  color: rgba(255,255,255,0.78);
+  line-height: 1.5;
+  margin: 12px 0 20px;
+}
+
+.winner-confirm-button {
+  width: 100%;
+}
+
 @media (max-width: 760px) {
   .frame {
     padding-inline: 10px;

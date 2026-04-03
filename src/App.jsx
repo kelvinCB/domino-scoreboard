@@ -7,16 +7,19 @@ import {
   X,
   Crown,
   Dice5,
+  Trophy,
 } from 'lucide-react';
 import './App.css';
 import {
   DEFAULT_TARGET,
+  addRoundWithCap,
   createInitialPlayers,
   getLeadingIndexes,
   getTotals,
   parseStrictNonNegativeInteger,
   parseStrictPositiveInteger,
   removeRoundAtIndex,
+  resetScoresKeepNames,
 } from './gameLogic';
 
 export default function App() {
@@ -24,6 +27,7 @@ export default function App() {
   const [players, setPlayers] = useState(createInitialPlayers);
   const [showSettings, setShowSettings] = useState(false);
   const [newTarget, setNewTarget] = useState(String(DEFAULT_TARGET));
+  const [winnerName, setWinnerName] = useState('');
 
   const totals = useMemo(() => getTotals(players), [players]);
   const leadingIndexes = useMemo(() => getLeadingIndexes(totals), [totals]);
@@ -37,6 +41,11 @@ export default function App() {
     setPlayers((current) => current.map((player) => (player.id === playerId ? { ...player, name } : player)));
   };
 
+  const closeWinnerModal = () => {
+    setPlayers((current) => resetScoresKeepNames(current));
+    setWinnerName('');
+  };
+
   const addPoints = (playerId) => {
     const player = players.find((item) => item.id === playerId);
     const value = window.prompt(`¿Cuántos puntos quieres agregar a ${player?.name ?? 'este jugador'}?`, '0');
@@ -48,11 +57,27 @@ export default function App() {
       return;
     }
 
+    let reachedWinner = '';
+
     setPlayers((current) =>
-      current.map((item) =>
-        item.id === playerId ? { ...item, rounds: [...item.rounds, parsed] } : item,
-      ),
+      current.map((item) => {
+        if (item.id !== playerId) return item;
+
+        const result = addRoundWithCap(item.rounds, parsed, targetScore);
+        if (result.reachedTarget) {
+          reachedWinner = item.name;
+        }
+
+        return {
+          ...item,
+          rounds: result.rounds,
+        };
+      }),
     );
+
+    if (reachedWinner) {
+      setWinnerName(reachedWinner);
+    }
   };
 
   const removeRound = (playerId, roundIndex) => {
@@ -70,7 +95,8 @@ export default function App() {
   const resetBoard = () => {
     const confirmed = window.confirm('¿Reiniciamos todos los puntos?');
     if (!confirmed) return;
-    setPlayers((current) => current.map((player) => ({ ...player, rounds: [] })));
+    setPlayers((current) => resetScoresKeepNames(current));
+    setWinnerName('');
   };
 
   const applyTarget = () => {
@@ -229,6 +255,23 @@ export default function App() {
           </button>
         </footer>
       </div>
+
+      {winnerName && (
+        <div className="winner-modal-backdrop" role="presentation">
+          <div className="winner-modal" role="dialog" aria-modal="true" aria-labelledby="winner-title">
+            <div className="winner-icon-wrap">
+              <Trophy size={48} />
+            </div>
+            <h2 id="winner-title">¡Ganó {winnerName}!</h2>
+            <p>
+              Llegó a {targetScore} puntos. Se reinicia el tablero a 0 y se mantienen los nombres.
+            </p>
+            <button className="apply-button winner-confirm-button" onClick={closeWinnerModal}>
+              Nueva partida
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

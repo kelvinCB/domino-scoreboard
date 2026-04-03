@@ -37,3 +37,21 @@ export const parseStrictNonNegativeInteger = (value) => {
 };
 
 export const removeRoundAtIndex = (rounds, roundIndex) => rounds.filter((_, index) => index !== roundIndex);
+
+export const addRoundWithCap = (rounds, points, targetScore) => {
+  const currentTotal = rounds.reduce((sum, value) => sum + value, 0);
+  const remaining = Math.max(targetScore - currentTotal, 0);
+  const appliedPoints = Math.min(points, remaining);
+  return {
+    rounds: [...rounds, appliedPoints],
+    appliedPoints,
+    reachedTarget: currentTotal + appliedPoints >= targetScore,
+    total: currentTotal + appliedPoints,
+  };
+};
+
+export const resetScoresKeepNames = (players) =>
+  players.map((player) => ({
+    ...player,
+    rounds: [],
+  }));
