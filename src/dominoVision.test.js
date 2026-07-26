@@ -25,12 +25,17 @@ const paintRect = (image, left, top, right, bottom, color) => {
   }
 };
 
-const makeDominoScene = ({ inverted = false, centers = [] } = {}) => {
+const makeDominoScene = ({ inverted = false, colored = false, centers = [] } = {}) => {
   const image = createImage();
-  const face = inverted ? [30, 30, 32] : [232, 230, 224];
+  const face = colored ? [178, 48, 38] : inverted ? [30, 30, 32] : [232, 230, 224];
   const pip = inverted ? [242, 242, 238] : [22, 22, 24];
   paintRect(image, 15, 15, 185, 125, face);
-  centers.forEach(([x, y]) => paintCircle(image, x, y, 5, pip));
+  if (colored) {
+    for (let y = 20; y < 120; y += 9) {
+      for (let x = 20; x < 180; x += 13) paintCircle(image, x, y, 2, [105, 44, 48]);
+    }
+  }
+  centers.forEach(([x, y]) => paintCircle(image, x, y, 7, pip));
   return image;
 };
 
@@ -43,6 +48,13 @@ describe('detectPips', () => {
   it('counts light pips surrounded by a dark domino face', () => {
     const centers = [[55, 45], [145, 45], [100, 92]];
     expect(detectPips(makeDominoScene({ inverted: true, centers }))).toHaveLength(3);
+  });
+
+  it('counts neutral light pips on a mottled red domino face', () => {
+    const centers = [[45, 40], [100, 40], [155, 40], [72, 92], [128, 92]];
+    const scene = makeDominoScene({ inverted: true, colored: true, centers });
+    paintCircle(scene, 193, 132, 7, [245, 245, 240]);
+    expect(detectPips(scene)).toHaveLength(5);
   });
 
   it('rejects circular table details without a neutral domino surface', () => {
