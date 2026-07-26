@@ -116,7 +116,7 @@ input {
 }
 
 .camera-modal {
-  width: min(100%, 560px);
+  width: min(100%, 760px);
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 26px;
@@ -157,8 +157,7 @@ input {
 
 .camera-stage {
   position: relative;
-  min-height: 280px;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   background: #020617;
 }
@@ -231,6 +230,24 @@ input {
 .scan-guide i:nth-child(2) { top: 0; right: 0; border-width: 3px 3px 0 0; }
 .scan-guide i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 3px 3px; }
 .scan-guide i:nth-child(4) { right: 0; bottom: 0; border-width: 0 3px 3px 0; }
+
+.orientation-hint {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  transform: translateX(-50%);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: rgba(2,6,23,0.78);
+  color: white;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
 
 .camera-result {
   display: grid;
@@ -749,15 +766,30 @@ input {
     overflow-y: auto;
   }
 
-  .camera-stage {
-    min-height: 240px;
-  }
-
   .camera-actions {
     grid-template-columns: 1fr;
   }
 
   .camera-use-score {
     width: 100%;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  .camera-backdrop {
+    align-items: start;
+    padding: 0;
+  }
+
+  .camera-modal {
+    width: min(100%, 760px);
+    max-height: 100dvh;
+    margin: 0 auto;
+    overflow-y: auto;
+    border-radius: 0;
+  }
+
+  .camera-header {
+    padding-block: 10px;
   }
 }

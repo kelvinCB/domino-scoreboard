@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CameraOff, Check, RefreshCw, X } from 'lucide-react';
-import { detectPips, getStableCount } from './dominoVision';
+import { detectPipsMultiScale, getStableCount } from './dominoVision';
 
 const ERRORS = {
   NotAllowedError: 'Permiso denegado. Habilita la cámara para este sitio en los ajustes del navegador.',
@@ -21,6 +21,7 @@ export default function PipScanner({ players, onClose, onUseScore }) {
   const [error, setError] = useState('');
   const [count, setCount] = useState(0);
   const [playerId, setPlayerId] = useState(players[0]?.id ?? '');
+  const [isPortrait, setIsPortrait] = useState(() => window.matchMedia?.('(orientation: portrait)').matches ?? true);
 
   const stopCamera = useCallback(() => {
     cancelAnimationFrame(animationRef.current);
@@ -34,17 +35,36 @@ export default function PipScanner({ players, onClose, onUseScore }) {
     const canvas = canvasRef.current;
     if (video && canvas && video.readyState >= 2 && timestamp - lastFrameRef.current >= 140) {
       lastFrameRef.current = timestamp;
-      const width = Math.min(360, video.videoWidth);
-      const height = Math.round((video.videoHeight / video.videoWidth) * width);
+      const targetAspect = 16 / 9;
+      let sourceX = 0;
+      let sourceY = 0;
+      let sourceWidth = video.videoWidth;
+      let sourceHeight = video.videoHeight;
+      const sourceIsLandscape = sourceWidth >= sourceHeight;
+      if (sourceIsLandscape) {
+        if (sourceWidth / sourceHeight > targetAspect) {
+          const croppedWidth = sourceHeight * targetAspect;
+          sourceX = (sourceWidth - croppedWidth) / 2;
+          sourceWidth = croppedWidth;
+        } else {
+          const croppedHeight = sourceWidth / targetAspect;
+          sourceY = (sourceHeight - croppedHeight) / 2;
+          sourceHeight = croppedHeight;
+        }
+      }
+      const width = Math.min(sourceIsLandscape ? 480 : 360, Math.round(sourceWidth));
+      const height = sourceIsLandscape
+        ? Math.round(width / targetAspect)
+        : Math.round((sourceHeight / sourceWidth) * width);
       canvas.width = width;
       canvas.height = height;
       const context = canvas.getContext('2d', { willReadFrequently: true });
-      context.drawImage(video, 0, 0, width, height);
-      const pips = detectPips(context.getImageData(0, 0, width, height));
+      context.drawImage(video, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, width, height);
+      const pips = detectPipsMultiScale(context.getImageData(0, 0, width, height));
       const stable = getStableCount(historyRef.current, pips.length);
       historyRef.current = stable.history;
       setCount(stable.count);
-      context.drawImage(video, 0, 0, width, height);
+      context.drawImage(video, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, width, height);
       context.strokeStyle = '#22c55e';
       context.lineWidth = 2;
       pips.forEach((pip) => {
@@ -77,13 +97,23 @@ export default function PipScanner({ players, onClose, onUseScore }) {
       try {
         stream = await navigator.mediaDevices.getUserMedia({
           audio: false,
-          video: { facingMode: { exact: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          video: {
+            facingMode: { exact: 'environment' },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+            aspectRatio: { ideal: 16 / 9 },
+          },
         });
       } catch (cameraError) {
         if (cameraError.name !== 'OverconstrainedError') throw cameraError;
         stream = await navigator.mediaDevices.getUserMedia({
           audio: false,
-          video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+          video: {
+            facingMode: 'environment',
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+            aspectRatio: { ideal: 16 / 9 },
+          },
         });
       }
       streamRef.current = stream;
@@ -102,6 +132,14 @@ export default function PipScanner({ players, onClose, onUseScore }) {
   }, [analyze, stopCamera]);
 
   useEffect(() => stopCamera, [stopCamera]);
+
+  useEffect(() => {
+    const orientation = window.matchMedia?.('(orientation: portrait)');
+    if (!orientation) return undefined;
+    const updateOrientation = (event) => setIsPortrait(event.matches);
+    orientation.addEventListener?.('change', updateOrientation);
+    return () => orientation.removeEventListener?.('change', updateOrientation);
+  }, []);
 
   const close = () => {
     stopCamera();
@@ -136,13 +174,18 @@ export default function PipScanner({ players, onClose, onUseScore }) {
               )}
             </div>
           )}
-          {status === 'scanning' && <div className="scan-guide" aria-hidden="true"><i /><i /><i /><i /></div>}
+          {status === 'scanning' && (
+            <>
+              <div className="scan-guide" aria-hidden="true"><i /><i /><i /><i /></div>
+              {isPortrait && <div className="orientation-hint">Gira el teléfono para ver más fichas</div>}
+            </>
+          )}
         </div>
         <div className="camera-result" aria-live="polite" aria-atomic="true">
           <span>Puntos visibles</span><strong>{count}</strong>
           <small>Los círculos verdes indican las pintas detectadas.</small>
         </div>
-        <div className="camera-tips"><span>Buena luz</span><span>Fichas separadas</span><span>Vista perpendicular</span></div>
+        <div className="camera-tips"><span>Formato horizontal</span><span>Buena luz</span><span>Vista perpendicular</span></div>
         <div className="camera-actions">
           <label htmlFor="camera-player">Agregar a
             <select id="camera-player" value={playerId} onChange={(event) => setPlayerId(event.target.value)}>

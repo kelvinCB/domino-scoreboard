@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectPips, getStableCount } from './dominoVision';
+import { detectPips, detectPipsMultiScale, getStableCount } from './dominoVision';
 
 const createImage = (width = 200, height = 140, color = [122, 76, 42]) => {
   const data = new Uint8ClampedArray(width * height * 4);
@@ -76,6 +76,15 @@ describe('detectPips', () => {
     paintRect(scene, 25, 67, 175, 72, [30, 30, 30]);
     paintRect(scene, 176, 20, 181, 120, [30, 30, 30]);
     expect(detectPips(scene)).toHaveLength(0);
+  });
+
+  it('uses a reduced scale when nearby pips are too large at full size', () => {
+    const scene = createImage(400, 280);
+    paintRect(scene, 30, 30, 370, 250, [178, 48, 38]);
+    const centers = [[90, 90], [200, 90], [310, 90], [145, 190], [255, 190]];
+    centers.forEach(([x, y]) => paintCircle(scene, x, y, 20, [242, 242, 238]));
+    expect(detectPips(scene)).toHaveLength(0);
+    expect(detectPipsMultiScale(scene)).toHaveLength(5);
   });
 });
 

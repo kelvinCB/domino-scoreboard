@@ -229,6 +229,58 @@ export function detectPips(imageData, options = {}) {
   return grouped.map(({ x, y, radius }) => ({ x, y, radius }));
 }
 
+const downsampleImageData = (imageData, scale) => {
+  const width = Math.max(1, Math.round(imageData.width * scale));
+  const height = Math.max(1, Math.round(imageData.height * scale));
+  const data = new Uint8ClampedArray(width * height * 4);
+  const sourceWidth = imageData.width;
+  const sourceHeight = imageData.height;
+
+  for (let y = 0; y < height; y += 1) {
+    const sourceTop = Math.floor(y / scale);
+    const sourceBottom = Math.min(sourceHeight, Math.max(sourceTop + 1, Math.ceil((y + 1) / scale)));
+    for (let x = 0; x < width; x += 1) {
+      const sourceLeft = Math.floor(x / scale);
+      const sourceRight = Math.min(sourceWidth, Math.max(sourceLeft + 1, Math.ceil((x + 1) / scale)));
+      let red = 0;
+      let green = 0;
+      let blue = 0;
+      let samples = 0;
+      for (let sourceY = sourceTop; sourceY < sourceBottom; sourceY += 1) {
+        for (let sourceX = sourceLeft; sourceX < sourceRight; sourceX += 1) {
+          const sourceOffset = (sourceY * sourceWidth + sourceX) * 4;
+          red += imageData.data[sourceOffset];
+          green += imageData.data[sourceOffset + 1];
+          blue += imageData.data[sourceOffset + 2];
+          samples += 1;
+        }
+      }
+      const targetOffset = (y * width + x) * 4;
+      data[targetOffset] = red / samples;
+      data[targetOffset + 1] = green / samples;
+      data[targetOffset + 2] = blue / samples;
+      data[targetOffset + 3] = 255;
+    }
+  }
+  return { data, width, height };
+};
+
+// Nearby pips can exceed the detector's safe size range. Analyze reduced
+// versions too, then use the scale that finds the most plausible pips.
+export function detectPipsMultiScale(imageData, scales = [1, 0.65, 0.45, 0.35]) {
+  let best = [];
+  for (const scale of scales) {
+    const scaledImage = scale === 1 ? imageData : downsampleImageData(imageData, scale);
+    const detected = detectPips(scaledImage).map((pip) => ({
+      x: pip.x / scale,
+      y: pip.y / scale,
+      radius: pip.radius / scale,
+    }));
+    if (detected.length > best.length) best = detected;
+  }
+  return best;
+}
+
 export function getStableCount(history, nextCount, maxSamples = 7) {
   const nextHistory = [...history, nextCount].slice(-maxSamples);
   const sorted = [...nextHistory].sort((a, b) => a - b);
