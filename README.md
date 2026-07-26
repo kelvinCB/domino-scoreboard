@@ -11,6 +11,7 @@ Web app para anotar puntos de dominó con una UI inspirada en la captura compart
 - Reiniciar el tablero completo
 - Configurar puntos meta
 - Indicador visual de líder (incluye empates)
+- Escáner de pintas en tiempo real con la cámara del teléfono
 - Diseño tipo glass/dark mobile-first
 
 ## Scripts
@@ -29,6 +30,17 @@ npm run build
 - Vite
 - lucide-react
 - Vitest
+- Canvas API para visión local (sin nube, cuentas ni APIs de pago)
+
+## Escáner de cámara
+
+Pulsa **Escanear**, acepta el permiso y apunta la cámara trasera hacia todas las
+fichas. Los círculos verdes marcan las pintas reconocidas y el total se estabiliza
+con varios fotogramas. Puedes enviar ese valor al formulario de puntos de cualquier
+jugador antes de guardarlo.
+
+La cámara requiere HTTPS (o `localhost`). Todo el procesamiento sucede dentro del
+navegador: ningún fotograma sale del dispositivo.
 
 ## Notas
 

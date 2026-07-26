@@ -8,8 +8,10 @@ import {
   Crown,
   Dice5,
   Trophy,
+  Camera,
 } from 'lucide-react';
 import './App.css';
+import PipScanner from './PipScanner';
 import {
   DEFAULT_TARGET,
   addRoundWithCap,
@@ -28,6 +30,7 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [newTarget, setNewTarget] = useState(String(DEFAULT_TARGET));
   const [winnerName, setWinnerName] = useState('');
+  const [showScanner, setShowScanner] = useState(false);
   const [scoreModal, setScoreModal] = useState({ open: false, playerId: '', playerName: '', value: '0', error: '' });
 
   const totals = useMemo(() => getTotals(players), [players]);
@@ -60,6 +63,18 @@ export default function App() {
 
   const closeScoreModal = () => {
     setScoreModal({ open: false, playerId: '', playerName: '', value: '0', error: '' });
+  };
+
+  const useScannedScore = (playerId, value) => {
+    const player = players.find((item) => item.id === playerId);
+    setShowScanner(false);
+    setScoreModal({
+      open: true,
+      playerId,
+      playerName: player?.name ?? 'Jugador',
+      value: String(value),
+      error: '',
+    });
   };
 
   const submitScore = () => {
@@ -265,8 +280,13 @@ export default function App() {
             RESTART
           </button>
 
-          <button className="premium-button" aria-label="Funciones premium próximamente" title="Funciones premium próximamente">
-            Premium
+          <button
+            className="premium-button scan-button"
+            onClick={() => setShowScanner(true)}
+            aria-label="Escanear puntos de dominó con la cámara"
+          >
+            <Camera size={20} />
+            Escanear
           </button>
         </footer>
       </div>
@@ -303,6 +323,14 @@ export default function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {showScanner && (
+        <PipScanner
+          players={players}
+          onClose={() => setShowScanner(false)}
+          onUseScore={useScannedScore}
+        />
       )}
 
       {winnerName && (
